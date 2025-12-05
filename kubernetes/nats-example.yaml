@@ -1,0 +1,68 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nats-server
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: nats
+  template:
+    metadata:
+      labels:
+        app: nats
+    spec:
+      shareProcessNamespace: true
+      containers:
+      - name: nats
+        image: nats:latest
+        command: ["/nats-server"]
+        args: ["-c", "/etc/nats/nats.conf"]
+        ports:
+        - containerPort: 4222
+          name: client
+        - containerPort: 8222
+          name: monitor
+        volumeMounts:
+        - name: nats-config
+          mountPath: /etc/nats
+          readOnly: true
+      
+      - name: reloader
+        image: config-reloader:latest
+        env:
+        - name: CHECK_INTERVAL
+          value: "5"
+        - name: CONFIG_FILES
+          value: "/etc/nats/nats.conf"
+        # NATS accepts SIGHUP for config reload
+        - name: SIGNAL
+          value: "SIGHUP"
+        volumeMounts:
+        - name: nats-config
+          mountPath: /etc/nats
+          readOnly: true
+        securityContext:
+          runAsUser: 0
+          capabilities:
+            add: ["KILL"]
+      volumes:
+      - name: nats-config
+        configMap:
+          name: nats-config
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: nats-config
+data:
+  nats.conf: |
+    # NATS server configuration
+    port: 4222
+    http_port: 8222
+    
+    authorization {
+      users = [
+        {user: "admin", password: "admin"}
+      ]
+    }

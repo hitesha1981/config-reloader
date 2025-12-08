@@ -18,13 +18,16 @@ A lightweight Kubernetes sidecar container that watches configuration files and 
 ### Build Docker Image
 ```bash
 docker build -t config-reloader:latest .
-
+```
 ### To test locally
 # Create test config file
+```bash
 echo "test_config=1" > /tmp/test.conf
-
+```
 # Run reloader
+```bash
 CHECK_INTERVAL=10 CONFIG_FILES="/tmp/test.conf" python config-reloader.py
+```
 
 ### Configuration
 All configuration is via environment variables:
@@ -52,6 +55,7 @@ PID 1 Assumption: Main container runs as PID 1 (standard in Kubernetes)
 
 # Requirements
 # Kubernetes Pod Spec
+```bash
 spec:
   shareProcessNamespace: true  # Required for PID access
   containers:
@@ -60,7 +64,7 @@ spec:
       runAsUser: 0            # Run as root
       capabilities:
         add: ["KILL"]         # Signal sending capability
-
+```
 ## Sample Run
 
 ![Sample Run Preview](img/config-reloader.jpg)

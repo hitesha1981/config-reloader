@@ -1,4 +1,5 @@
 # Config Reloader Sidecar
+# Author: Hitesh Agrawal
 
 A lightweight Kubernetes sidecar container that watches configuration files and triggers application reloads when changes are detected.
 
@@ -25,7 +26,7 @@ echo "test_config=1" > /tmp/test.conf
 # Run reloader
 CHECK_INTERVAL=10 CONFIG_FILES="/tmp/test.conf" python config-reloader.py
 
-Configuration
+### Configuration
 All configuration is via environment variables:
 
 Variable	Default	Description
@@ -59,3 +60,6 @@ spec:
       runAsUser: 0            # Run as root
       capabilities:
         add: ["KILL"]         # Signal sending capability
+
+# Sample Run
+![Sample Run Preview](img/config-reloader.png)

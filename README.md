@@ -61,5 +61,6 @@ spec:
       capabilities:
         add: ["KILL"]         # Signal sending capability
 
-# Sample Run
-![Sample Run Preview](img/config-reloader.png)
+## Sample Run
+
+![Sample Run Preview](img/config-reloader.jpg)

@@ -32,13 +32,15 @@ CHECK_INTERVAL=10 CONFIG_FILES="/tmp/test.conf" python config-reloader.py
 ### Configuration
 All configuration is via environment variables:
 
-Variable	Default	Description
-CHECK_INTERVAL	10	Polling interval in seconds
-CONFIG_FILES	(required)	Comma-separated file paths
-SIGNAL	SIGHUP	Signal to send to PID 1
-CUSTOM_COMMAND	-	Custom command instead of signal
-USE_PID_1	true	Send to PID 1 (false for custom command only)
-LOG_LEVEL	INFO	DEBUG, INFO, WARNING, ERROR
+| Variable        | Default     | Description                                 |
+|-----------------|-------------|---------------------------------------------|
+| `CHECK_INTERVAL` | `10`        | Polling interval in seconds                 |
+| `CONFIG_FILES`   | *(required)* | Comma-separated file paths                  |
+| `SIGNAL`         | `SIGHUP`    | Signal to send to PID 1                     |
+| `CUSTOM_COMMAND` | `-`         | Custom command to run instead of a signal   |
+| `USE_PID_1`      | `true`      | Send to PID 1 (`false` for custom command only) |
+| `LOG_LEVEL`      | `INFO`      | One of: `DEBUG`, `INFO`, `WARNING`, `ERROR` |
+
 
 # How It Works
 File Watching: Hashes config files at regular intervals

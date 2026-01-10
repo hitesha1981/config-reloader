@@ -12,6 +12,13 @@ spec:
       labels:
         app: nginx
     spec:
+      shareProcessNamespace: true
+      volumes:
+      - name: nginx-run
+        emptyDir: {}
+      - name: nginx-config
+        configMap:
+          name: nginx-config
       containers:
       - name: nginx
         image: nginx:alpine
@@ -19,6 +26,8 @@ spec:
         - name: nginx-config
           mountPath: /etc/nginx
           readOnly: true
+        - name: nginx-run
+          mountPath: /var/run
         ports:
         - containerPort: 80
       
@@ -29,15 +38,22 @@ spec:
           value: "10"
         - name: CONFIG_FILES
           value: "/etc/nginx/nginx.conf,/etc/nginx/conf.d/default.conf"
-        # Nginx uses custom command for reload
+        # Custom command executed via nsenter provided PID_FILE is set
+        - name: PID_FILE
+          value: "/var/run/nginx.pid"
         - name: CUSTOM_COMMAND
           value: "nginx -s reload"
         volumeMounts:
         - name: nginx-config
           mountPath: /etc/nginx
           readOnly: true
+        - name: nginx-run
+          mountPath: /var/run
+          readOnly: true
         securityContext:
           runAsUser: 0
+          capabilities:
+            add: ["SYS_PTRACE", "SYS_ADMIN", "KILL"]
 ---
 apiVersion: v1
 kind: ConfigMap

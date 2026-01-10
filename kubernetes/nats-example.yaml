@@ -13,11 +13,17 @@ spec:
         app: nats
     spec:
       shareProcessNamespace: true
+      volumes:
+      - name: nats-run
+        emptyDir: {}
+      - name: nats-config
+        configMap:
+          name: nats-config
       containers:
       - name: nats
         image: nats:latest
         command: ["/nats-server"]
-        args: ["-c", "/etc/nats/nats.conf"]
+        args: ["-c", "/etc/nats/nats.conf", "-P", "/var/run/nats.pid"]
         ports:
         - containerPort: 4222
           name: client
@@ -27,6 +33,8 @@ spec:
         - name: nats-config
           mountPath: /etc/nats
           readOnly: true
+        - name: nats-run
+          mountPath: /var/run
       
       - name: reloader
         image: config-reloader:latest
@@ -38,18 +46,19 @@ spec:
         # NATS accepts SIGHUP for config reload
         - name: SIGNAL
           value: "SIGHUP"
+        - name: PID_FILE
+          value: "/var/run/nats.pid"
         volumeMounts:
         - name: nats-config
           mountPath: /etc/nats
+          readOnly: true
+        - name: nats-run
+          mountPath: /var/run
           readOnly: true
         securityContext:
           runAsUser: 0
           capabilities:
             add: ["KILL"]
-      volumes:
-      - name: nats-config
-        configMap:
-          name: nats-config
 ---
 apiVersion: v1
 kind: ConfigMap

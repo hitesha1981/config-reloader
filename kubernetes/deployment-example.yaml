@@ -16,18 +16,26 @@ spec:
       labels:
         app: myapp
     spec:
-      # Share PID namespace (required for sending signals to PID 1)
       shareProcessNamespace: true
+      volumes:
+      - name: run-dir
+        emptyDir: {}
+      - name: config-volume
+        configMap:
+          name: app-config
       containers:
       # Main application container
       - name: main-app
         image: myapp:latest
         command: ["/app/myapp"]
-        args: ["--config", "/config/app.conf"]
+        # Write PID to shared volume
+        args: ["--config", "/config/app.conf", "--pidfile", "/var/run/app.pid"]
         volumeMounts:
         - name: config-volume
           mountPath: /config
           readOnly: true
+        - name: run-dir
+          mountPath: /var/run
         resources:
           requests:
             memory: "64Mi"
@@ -46,16 +54,21 @@ spec:
           value: "/config/app.conf"
         - name: SIGNAL
           value: "SIGHUP"
+        - name: PID_FILE
+          value: "/var/run/app.pid"
         - name: LOG_LEVEL
           value: "INFO"
         volumeMounts:
         - name: config-volume
           mountPath: /config
           readOnly: true
+        - name: run-dir
+          mountPath: /var/run
+          readOnly: true
         securityContext:
-          # Run as root to send signals to PID 1
+          # Run as root to send signals
           runAsUser: 0
-          # Only need KILL capability
+          # KILL capability for signaling
           capabilities:
             add: ["KILL"]
         resources:

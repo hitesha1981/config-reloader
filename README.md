@@ -1,17 +1,19 @@
 # Config Reloader Sidecar
-# Author: Hitesh Agrawal
+Author: Hitesh Agrawal
+
+![Python](https://img.shields.io/badge/python-3.9%2B-blue)
+![Kubernetes](https://img.shields.io/badge/kubernetes-sidecar-green)
 
 A lightweight Kubernetes sidecar container that watches configuration files and triggers application reloads when changes are detected.
 
 ## Features
 
-- ✅ Watches multiple config files for changes
-- ✅ Follows symlinks (monitors actual file content)
-- ✅ Sends signals to PID 1 (main container process)
-- ✅ Supports custom reload commands
-- ✅ Environment variable configuration
-- ✅ Zero dependencies (pure Python stdlib)
-- ✅ Kubernetes optimized
+- ✅ **Universal Reloading**: Works with any application (Nginx, NATS, etc.)
+- ✅ **Shared Namespace Support**: Can signal strict process isolation environments
+- ✅ **Custom Commands**: Run arbitrary commands (e.g., `nginx -s reload`) inside the main container
+- ✅ **PID File Monitoring**: Precise signaling using PID files
+- ✅ **Lightweight**: Zero dependencies (pure Python), Alpine-based
+- ✅ **Kubernetes Native**: Designed for sidecar patterns
 
 ## Quick Start
 
@@ -19,54 +21,62 @@ A lightweight Kubernetes sidecar container that watches configuration files and 
 ```bash
 docker build -t config-reloader:latest .
 ```
-### To test locally
-# Create test config file
-```bash
-echo "test_config=1" > /tmp/test.conf
-```
-# Run reloader
-```bash
-CHECK_INTERVAL=10 CONFIG_FILES="/tmp/test.conf" python config-reloader.py
-```
 
 ### Configuration
 All configuration is via environment variables:
 
-| Variable        | Default     | Description                                 |
-|-----------------|-------------|---------------------------------------------|
-| `CHECK_INTERVAL` | `10`        | Polling interval in seconds                 |
-| `CONFIG_FILES`   | *(required)* | Comma-separated file paths                  |
-| `SIGNAL`         | `SIGHUP`    | Signal to send to PID 1                     |
-| `CUSTOM_COMMAND` | `-`         | Custom command to run instead of a signal   |
-| `USE_PID_1`      | `true`      | Send to PID 1 (`false` for custom command only) |
-| `LOG_LEVEL`      | `INFO`      | One of: `DEBUG`, `INFO`, `WARNING`, `ERROR` |
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `CHECK_INTERVAL` | `10` | Polling interval in seconds |
+| `CONFIG_FILES` | *(required)* | Comma-separated file paths to watch |
+| `PID_FILE` | `-` | Path to application PID file (e.g., `/var/run/nginx.pid`) |
+| `CUSTOM_COMMAND` | `-` | Custom command to run. Uses `nsenter` if `PID_FILE` is set. |
+| `SIGNAL` | `SIGHUP` | Signal to send if no `CUSTOM_COMMAND` is set |
+| `PROCESS_ID` | `-` | Fixed target PID (fallback if no `PID_FILE`) |
+| `USE_PID_1` | `true` | Send to PID 1 (fallback) |
+| `LOG_LEVEL` | `INFO` | `DEBUG`, `INFO`, `WARNING`, `ERROR` |
 
 
 # How It Works
-File Watching: Hashes config files at regular intervals
 
-Change Detection: Compares hashes to detect changes
+1.  **File Watching**: The reloader computes MD5 hashes of specified config files every `CHECK_INTERVAL`.
+2.  **Change Detection**: If a hash changes, a reload is triggered.
+3.  **Reload Execution**:
+    *   **Mode A (Signal)**: Reads the target PID from `PID_FILE` and sends the configured `SIGNAL` (e.g., `SIGHUP`).
+    *   **Mode B (Custom Command)**: Reads the target PID from `PID_FILE` and uses `nsenter` to execute `CUSTOM_COMMAND` inside the target process's namespaces (mount, network, pid, etc.).
 
-Reload Trigger:
+## Architecture
+![Config Reloader Architecture](img/architecture.png)
 
-If CUSTOM_COMMAND: Executes the shell command
+## Requirements
 
-Else: Sends specified signal to PID 1
+To support signaling and `nsenter`, the Pod must be configured with **Shared Process Namespace**.
 
-PID 1 Assumption: Main container runs as PID 1 (standard in Kubernetes)
+### Kubernetes Pod Spec Example
 
-# Requirements
-# Kubernetes Pod Spec
-```bash
+```yaml
 spec:
-  shareProcessNamespace: true  # Required for PID access
+  shareProcessNamespace: true  # Required!
+  volumes:
+  - name: run-dir
+    emptyDir: {}               # Shared volume for PID file
   containers:
-  - name: reloader
+  - name: my-app
+    volumeMounts:
+    - name: run-dir
+      mountPath: /var/run
+    # App must write its PID to this file
+    
+  - name: config-reloader
+    image: config-reloader:latest
+    env:
+    - name: PID_FILE
+      value: "/var/run/my-app.pid"
+    volumeMounts:
+    - name: run-dir
+      mountPath: /var/run
     securityContext:
-      runAsUser: 0            # Run as root
+      runAsUser: 0
       capabilities:
-        add: ["KILL"]         # Signal sending capability
+        add: ["SYS_PTRACE", "SYS_ADMIN", "KILL"] # Required for nsenter
 ```
-## Sample Run
-
-![Sample Run Preview](img/config-reloader.jpg)

@@ -1,0 +1,24 @@
+[build-system]
+requires = []
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "config-reloader"
+version = "1.0.0"
+description = "A lightweight Kubernetes sidecar for reloading applications on config changes"
+readme = "README.md"
+requires-python = ">=3.9"
+authors = [
+    { name = "Hitesh Agrawal" }
+]
+keywords = ["kubernetes", "sidecar", "reloader", "devops"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+]
+scripts = { config-reloader = "config_reloader:main" }
+
+[project.urls]
+"Homepage" = "https://github.com/hitesha1981/config-reloader"
